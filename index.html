@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Daily Work & Profile Dashboard</title>
+  <script src="https://jsdelivr.net"></script>
+  <style>
+    :root {
+      --bg: #f4f6f9;
+      --card: #ffffff;
+      --sub-bg: #f8fafc;
+      --stats-bg: #eff6ff;
+      --primary: #2563eb;
+      --primary-hover: #1d4ed8;
+      --success: #10b981;
+      --success-hover: #059669;
+      --danger: #ef4444;
+      --danger-hover: #dc2626;
+      --text: #1e293b;
+      --muted: #64748b;
+      --border: #e2e8f0;
+    }
+
+    body.dark-mode {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --sub-bg: #0f172a;
+      --stats-bg: #172554;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --border: #334155;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 1.5rem 1rem; transition: background 0.2s, color 0.2s; }
+    
+    .top-bar {
+      max-width: 1050px; margin: 0 auto 1rem auto;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .top-bar h1 { font-size: 1.35rem; }
+
+    .container { max-width: 1050px; margin: 0 auto; display: grid; grid-template-columns: 1fr 2.2fr; gap: 1.5rem; }
+    @media (max-width: 820px) { .container { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--card);
+      border-radius: 12px;
+      padding: 1.5rem;
+      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.08);
+      border: 1px solid var(--border);
+    }
+
+    .card-header {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.5rem;
+      border-bottom: 1px solid var(--border); padding-bottom: 0.6rem; margin-bottom: 1rem;
+    }
+    h2 { font-size: 1.15rem; }
+
+    .avatar {
+      width: 72px; height: 72px; border-radius: 50%; background: var(--primary);
+      color: white; font-size: 1.8rem; font-weight: bold;
+      display: flex; align-items: center; justify-content: center; margin-bottom: 1rem;
+    }
+    .profile-field { margin-bottom: 0.75rem; }
+    .profile-field label { display: block; font-size: 0.8rem; color: var(--muted); margin-bottom: 0.25rem; }
+    .profile-field input, .profile-field textarea {
+      width: 100%; padding: 0.5rem; border: 1px solid var(--border); background: var(--sub-bg);
+      border-radius: 6px; font-size: 0.95rem; color: var(--text);
+    }
+    .profile-field textarea { resize: vertical; min-height: 65px; }
+
+    .stats-bar {
+      display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;
+      background: var(--stats-bg); padding: 1rem; border-radius: 8px; margin-bottom: 1.25rem;
+    }
+    .stats-bar span { font-size: 0.85rem; color: var(--muted); }
+    .stats-bar strong { font-size: 1.35rem; color: var(--primary); }
+
+    .timer-box {
+      display: flex; gap: 0.5rem; align-items: center; flex-wrap: wrap;
+      background: var(--sub-bg); border: 1px solid var(--border);
+      padding: 0.85rem; border-radius: 8px; margin-bottom: 1rem;
+    }
+    .timer-box input {
+      flex: 1; min-width: 160px; padding: 0.55rem; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); border-radius: 6px;
+    }
+    .timer-display {
+      font-family: monospace; font-size: 1.25rem; font-weight: bold;
+      padding: 0 0.75rem; color: var(--text);
+    }
+
+    .task-form { display: flex; gap: 0.5rem; margin-bottom: 1.25rem; flex-wrap: wrap; }
+    .task-form input {
+      flex: 1; min-width: 140px; padding: 0.55rem; border: 1px solid var(--border);
+      background: var(--sub-bg); color: var(--text); border-radius: 6px;
+    }
+
+    button {
+      background: var(--primary); color: white; border: none; padding: 0.55rem 1rem;
+      border-radius: 6px; cursor: pointer; font-weight: 500; font-size: 0.9rem; transition: background 0.2s;
+    }
+    button:hover { background: var(--primary-hover); }
+    .btn-success { background: var(--success); }
+    .btn-success:hover { background: var(--success-hover); }
+    .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: var(--danger-hover); }
+    .btn-outline {
+      background: transparent; color: var(--primary); border: 1px solid var(--primary); padding: 0.35rem 0.75rem; font-size: 0.8rem;
+    }
+    .btn-outline:hover { background: rgba(37, 99, 235, 0.1); }
+.chart-controls { display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem; }
+    .chart-box { position: relative; height: 260px; width: 100%; margin-bottom: 1.5rem; }
+
+    .task-list { list-style: none; }
+    .task-item {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 0.7rem 0.5rem; border-bottom: 1px solid var(--border);
+    }
+    .task-item:last-child { border-bottom: none; }
+    .delete-link { background: transparent; color: var(--danger); padding: 0.25rem 0.5rem; font-size: 0.85rem; }
+    .delete-link:hover { background: rgba(239, 68, 68, 0.15); }
+  </style>
+</head>
+<body>
+
+  <div class="top-bar">
+    <h1>Work & Profile Dashboard</h1>
+    <button class="btn-outline" id="themeBtn" onclick="toggleTheme()">Dark Mode</button>
+  </div>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-header">
+        <h2>My Info</h2>
+      </div>
+      <div class="avatar" id="avatarInitials">YN</div>
+      
+      <div class="profile-field">
+        <label>Full Name</label>
+        <input type="text" id="userName" value="Your Name" oninput="saveProfile()" />
+      </div>
+      <div class="profile-field">
+        <label>Role / Title</label>
+        <input type="text" id="userRole" value="Software Developer" oninput="saveProfile()" />
+      </div>
+      <div class="profile-field">
+        <label>Location / Email</label>
+        <input type="text" id="userContact" value="you@example.com" oninput="saveProfile()" />
+      </div>
+      <div class="profile-field">
+        <label>Short Bio</label>
+        <textarea id="userBio" oninput="saveProfile()">Focused on building clean web apps and tracking daily productivity.</textarea>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <h2>Daily Work Tracker</h2>
+        <div style="display: flex; gap: 0.5rem;">
+          <button class="btn-outline" onclick="exportCSV()">Export CSV</button>
+          <button class="btn-danger" style="padding: 0.35rem 0.75rem; font-size: 0.8rem;" onclick="resetDay()">Reset Day</button>
+        </div>
+      </div>
+      
+      <div class="stats-bar">
+        <div>
+          <span>Total Work Time Today</span><br />
+          <strong id="totalHours">0.00 hrs</strong>
+        </div>
+        <div>
+          <span>Tasks Logged</span><br />
+          <strong id="totalTasks">0</strong>
+        </div>
+      </div>
+
+      <div class="timer-box">
+        <input type="text" id="timerTaskName" placeholder="What are you working on right now?" />
+        <span class="timer-display" id="timerDisplay">00:00:00</span>
+        <button class="btn-success" id="timerBtn" onclick="toggleTimer()">Start Timer</button>
+      </div>
+
+      <form class="task-form" onsubmit="addManualTask(event)">
+        <input type="text" id="taskName" placeholder="Or add completed task manually..." required />
+        <input type="number" id="taskHours" placeholder="Hours (e.g., 1.5)" step="0.05" min="0.05" max="24" required />
+        <button type="submit">+ Add Manual</button>
+      </form>
+
+      <div class="chart-controls">
+        <span style="font-size: 0.9rem; font-weight: 600; color: var(--muted);">Work Breakdown</span>
+        <button class="btn-outline" id="chartToggleBtn" onclick="toggleChartType()">Switch to Doughnut Chart</button>
+      </div>
+      <div class="chart-box">
+        <canvas id="workChart"></canvas>
+      </div>
+
+      <div class="card-header">
+        <h2>Logged Activities</h2>
+      </div>
+      <ul class="task-list" id="taskList"></ul>
+    </div>
+  </div>
+
+  <script>
+    let tasks = JSON.parse(localStorage.getItem('dailyTasks')) || [
+      { name: 'Deep Coding', hours: 3.5 },
+      { name: 'Team Meetings', hours: 1.5 },
+      { name: 'Emails & Planning', hours: 1.0 }
+    ];
+    let chartType = 'bar';
+    let timerInterval = null;
+    let secondsElapsed = 0;
+
+    function loadTheme() {
+      if (localStorage.getItem('darkMode') === 'true') {
+        document.body.classList.add('dark-mode');
+        document.getElementById('themeBtn').textContent = 'Light Mode';
+      }
+    }
+
+    function toggleTheme() {
+      const isDark = document.body.classList.toggle('dark-mode');
+      localStorage.setItem('darkMode', isDark);
+      document.getElementById('themeBtn').textContent = isDark ? 'Light Mode' : 'Dark Mode';
+      buildChart();
+    }
+
+    function loadProfile() {
+      const saved = JSON.parse(localStorage.getItem('userProfile'));
+      if (saved) {
+        document.getElementById('userName').value = saved.name;
+        document.getElementById('userRole').value = saved.role;
+        document.getElementById('userContact').value = saved.contact;
+        document.getElementById('userBio').value = saved.bio;
+      }
+      updateAvatar();
+    }
+
+    function saveProfile() {
+      const profile = {
+        name: document.getElementById('userName').value,
+        role: document.getElementById('userRole').value,
+        contact: document.getElementById('userContact').value,
+        bio: document.getElementById('userBio').value
+      };
+      localStorage.setItem('userProfile', JSON.stringify(profile));
+      updateAvatar();
+    }
+
+    function updateAvatar() {
+      const name = document.getElementById('userName').value.trim();
+      const initials = name ? name.split(' ').map(n => n[0]).join('').toUpperCase().slice(0, 2) : 'ME';
+      document.getElementById('avatarInitials').textContent = initials;
+    }
+
+    function formatTime(sec) {const hrs = String(Math.floor(sec / 3600)).padStart(2, '0');
+const mins = String(Math.floor((sec % 3600) / 60)).padStart(2, '0');
+const secs = String(sec % 60).padStart(2, '0');
+return ${hrs}:${mins}:${secs};
+}
+function toggleTimer() {
+const btn = document.getElementById('timerBtn');
+const input = document.getElementById('timerTaskName');
+if (!timerInterval) {
+if (!input.value.trim()) {
+input.focus();
+alert('Please enter a task name before starting the timer.');
+return;
+}
+input.disabled = true;
+btn.textContent = 'Stop & Log';
+btn.className = 'btn-danger';
+timerInterval = setInterval(() => {
+secondsElapsed++;
+document.getElementById('timerDisplay').textContent = formatTime(secondsElapsed);
+}, 1000);
+} else {
+clearInterval(timerInterval);
+timerInterval = null;
+const loggedHours = Math.max(0.01, parseFloat((secondsElapsed / 3600).toFixed(2)));
+saveOrMergeTask(input.value.trim(), loggedHours);
+secondsElapsed = 0;
+document.getElementById('timerDisplay').textContent = '00:00:00';
+input.value = '';
+input.disabled = false;
+btn.textContent = 'Start Timer';
+btn.className = 'btn-success';
+render();
+}
+}
+function saveOrMergeTask(name, hours) {
+const existing = tasks.find(t => t.name.toLowerCase() === name.toLowerCase());
+if (existing) {
+existing.hours = parseFloat((existing.hours + hours).toFixed(2));
+} else {
+tasks.push({ name, hours });
+}
+}
+const ctx = document.getElementById('workChart').getContext('2d');
+const colors = ['#2563eb', '#10b981', '#f59e0b', '#8b5cf6', '#ec4899', '#06b6d4', '#6366f1'];
+let workChart;
+function buildChart() {
+if (workChart) workChart.destroy();
+const isDark = document.body.classList.contains('dark-mode');
+const textColor = isDark ? '#94a3b8' : '#64748b';
+const gridColor = isDark ? '#334155' : '#e2e8f0';workChart = new Chart(ctx, {
+type: chartType,
+data: {
+labels: tasks.map(t => t.name),
+datasets: [{
+label: 'Hours Spent',
+data: tasks.map(t => t.hours),
+backgroundColor: colors,
+borderRadius: chartType === 'bar' ? 6 : 0,
+borderWidth: chartType === 'doughnut' ? 2 : 0,
+borderColor: isDark ? '#1e293b' : '#ffffff'
+}]
+},
+options: {
+responsive: true,
+maintainAspectRatio: false,
+plugins: {
+legend: {
+display: chartType === 'doughnut',
+position: 'right',
+labels: { color: textColor }
+}
+},
+scales: chartType === 'bar' ? {
+x: { ticks: { color: textColor }, grid: { color: gridColor } },
+y: { beginAtZero: true, ticks: { color: textColor }, grid: { color: gridColor }, title: { display: true, text: 'Hours', color: textColor } }
+} : {}
+}
+});
+}
+function toggleChartType() {
+chartType = chartType === 'bar' ? 'doughnut' : 'bar';
+document.getElementById('chartToggleBtn').textContent =
+chartType === 'bar' ? 'Switch to Doughnut Chart' : 'Switch to Bar Chart';
+buildChart();
+}
+function render() {
+const list = document.getElementById('taskList');
+list.innerHTML = '';
+let total = 0;
+tasks.forEach((task, index) => {
+total += parseFloat(task.hours);
+const li = document.createElement('li');
+li.className = 'task-item';
+li.innerHTML = <span><strong>${task.name}</strong></span> <div> <span style="margin-right: 12px; color: var(--primary); font-weight: 600;">${task.hours.toFixed(2)} hrs</span> <button class="delete-link" onclick="deleteTask(${index})">Remove</button> </div>;
+list.appendChild(li);
+});document.getElementById('totalHours').textContent = total.toFixed(2) + ' hrs';
+document.getElementById('totalTasks').textContent = tasks.length;
+localStorage.setItem('dailyTasks', JSON.stringify(tasks));
+buildChart();
+}
+function addManualTask(e) {
+e.preventDefault();
+const name = document.getElementById('taskName').value.trim();
+const hours = parseFloat(document.getElementById('taskHours').value);
+if (name && hours > 0) {
+saveOrMergeTask(name, hours);
+document.getElementById('taskName').value = '';
+document.getElementById('taskHours').value = '';
+render();
+}
+}
+function deleteTask(index) {
+tasks.splice(index, 1);
+render();
+}
+function resetDay() {
+if (confirm('Clear all logged tasks for today?')) {
+tasks = [];
+render();
+}
+}
+function exportCSV() {
+if (tasks.length === 0) {
+alert('No tasks to export.');
+return;
+}
+const dateStr = new Date().toISOString().split('T')[0];
+let csv = 'Date,Task Name,Hours\n';
+tasks.forEach(t => {
+csv += ${dateStr},"${t.name.replace(/"/g, '""')}",${t.hours.toFixed(2)}\n;
+});
+const blob = new Blob([csv], { type: 'text/csv' });
+const url = URL.createObjectURL(blob);
+const a = document.createElement('a');
+a.href = url;
+a.download = work-log-${dateStr}.csv;
+a.click();
+URL.revokeObjectURL(url);
+}
+loadTheme();
+loadProfile();
+render();
